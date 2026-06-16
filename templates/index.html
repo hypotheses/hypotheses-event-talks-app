@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="View Google Cloud BigQuery Release Notes, filter by type, and instantly share updates to Twitter / X.">
+    <title>BigQuery Release Insights</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="glass-bg-glow"></div>
+    <div class="app-container">
+        
+        <!-- HEADER -->
+        <header class="app-header">
+            <div class="logo-area">
+                <span class="logo-icon">⚡</span>
+                <div class="logo-text">
+                    <h1>BigQuery Release Insights</h1>
+                    <p class="subtitle">Monitor updates, search changes, and tweet insights</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="btn-refresh" class="btn btn-primary btn-refresh" aria-label="Refresh release notes">
+                    <svg id="spinner-icon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                    </svg>
+                    <span>Refresh Feed</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- DASHBOARD CONTROLS -->
+        <section class="dashboard-controls" aria-label="Filters and Search">
+            <div class="search-box">
+                <span class="search-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </span>
+                <input type="text" id="search-input" placeholder="Search keywords (e.g. Gemini, Studio, pricing)..." aria-label="Search release notes">
+                <button id="btn-clear-search" class="btn-clear" style="display: none;" aria-label="Clear search">×</button>
+            </div>
+            
+            <div class="filter-badges-container">
+                <div class="filter-label">Filter by type:</div>
+                <div class="filter-badges" role="radiogroup" aria-label="Filter release notes by type">
+                    <button class="filter-badge active" data-filter="all" role="radio" aria-checked="true" id="filter-all">
+                        All <span class="badge-count" id="count-all">0</span>
+                    </button>
+                    <button class="filter-badge" data-filter="feature" role="radio" aria-checked="false" id="filter-feature">
+                        Features <span class="badge-count" id="count-feature">0</span>
+                    </button>
+                    <button class="filter-badge" data-filter="issue" role="radio" aria-checked="false" id="filter-issue">
+                        Issues <span class="badge-count" id="count-issue">0</span>
+                    </button>
+                    <button class="filter-badge" data-filter="deprecated" role="radio" aria-checked="false" id="filter-deprecated">
+                        Deprecations <span class="badge-count" id="count-deprecated">0</span>
+                    </button>
+                    <button class="filter-badge" data-filter="announcement" role="radio" aria-checked="false" id="filter-announcement">
+                        Announcements <span class="badge-count" id="count-announcement">0</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- MAIN FEED -->
+        <main class="main-content">
+            <!-- Loading Skeleton -->
+            <div id="loading-container" class="feed-grid skeleton-container" style="display: none;">
+                <!-- Skeleton Card 1 -->
+                <div class="note-card skeleton">
+                    <div class="card-header-skeleton">
+                        <div class="skeleton-badge"></div>
+                        <div class="skeleton-date"></div>
+                    </div>
+                    <div class="skeleton-line full"></div>
+                    <div class="skeleton-line two-thirds"></div>
+                    <div class="skeleton-line half"></div>
+                    <div class="card-actions-skeleton">
+                        <div class="skeleton-btn"></div>
+                        <div class="skeleton-btn"></div>
+                    </div>
+                </div>
+                <!-- Skeleton Card 2 -->
+                <div class="note-card skeleton">
+                    <div class="card-header-skeleton">
+                        <div class="skeleton-badge"></div>
+                        <div class="skeleton-date"></div>
+                    </div>
+                    <div class="skeleton-line full"></div>
+                    <div class="skeleton-line full"></div>
+                    <div class="skeleton-line half"></div>
+                    <div class="card-actions-skeleton">
+                        <div class="skeleton-btn"></div>
+                        <div class="skeleton-btn"></div>
+                    </div>
+                </div>
+                <!-- Skeleton Card 3 -->
+                <div class="note-card skeleton">
+                    <div class="card-header-skeleton">
+                        <div class="skeleton-badge"></div>
+                        <div class="skeleton-date"></div>
+                    </div>
+                    <div class="skeleton-line full"></div>
+                    <div class="skeleton-line two-thirds"></div>
+                    <div class="card-actions-skeleton">
+                        <div class="skeleton-btn"></div>
+                        <div class="skeleton-btn"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feed Grid -->
+            <div id="feed-container" class="feed-grid">
+                <!-- Release cards will be rendered here dynamically -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="empty-state" style="display: none;">
+                <div class="empty-icon">🔍</div>
+                <h3>No Release Notes Found</h3>
+                <p>We couldn't find any updates matching your search criteria. Try using different keywords or clearing your filters.</p>
+                <button id="btn-reset-filters" class="btn btn-secondary">Reset Filters</button>
+            </div>
+            
+            <!-- Error State -->
+            <div id="error-state" class="empty-state error-state" style="display: none;">
+                <div class="empty-icon">⚠️</div>
+                <h3>Connection Error</h3>
+                <p id="error-message">Could not fetch release notes from Google Cloud feed. Please check your network connection and try again.</p>
+                <button id="btn-retry" class="btn btn-secondary">Retry Fetch</button>
+            </div>
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="app-footer">
+            <p>&copy; 2026 BigQuery Release Insights. Data sourced from <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener noreferrer">Google Cloud Platform Feeds</a>.</p>
+            <p>Built with Flask &amp; Modern Web Tech.</p>
+        </footer>
+    </div>
+
+    <!-- TWEET MODAL DIALOG -->
+    <dialog id="tweet-modal" class="modal-dialog">
+        <div class="modal-content">
+            <header class="modal-header">
+                <h2>Draft Tweet</h2>
+                <button id="btn-close-modal" class="btn-close-icon" aria-label="Close dialog">×</button>
+            </header>
+            <main class="modal-body">
+                <p class="modal-instruction">Customize your tweet before posting to Twitter / X. It has been auto-formatted and optimized to fit the length constraints.</p>
+                
+                <div class="tweet-box-container">
+                    <textarea id="tweet-textarea" rows="6" maxlength="280" placeholder="What's happening?"></textarea>
+                    
+                    <div class="tweet-meta">
+                        <div class="character-counter" id="char-counter">
+                            <span id="char-count">0</span> / 280
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tweet-preview-notice">
+                    <strong>Preview Tip:</strong> The tweet includes a link to the official release note page so others can read details.
+                </div>
+            </main>
+            <footer class="modal-footer">
+                <button id="btn-cancel-tweet" class="btn btn-secondary">Cancel</button>
+                <a id="btn-post-tweet" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-tweet-action">
+                    <svg class="icon twitter-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                    <span>Post to X / Twitter</span>
+                </a>
+            </footer>
+        </div>
+    </dialog>
+
+    <!-- Main JavaScript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
